@@ -9,6 +9,32 @@ interface HistoryChartProps {
   mode?: 'voltage' | 'temperature' | 'all';
 }
 
+const CustomTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ name: string; value: number; color: string }>;
+  label?: string;
+}) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="chart-tooltip">
+        <p className="chart-tooltip-time">{label}</p>
+        {payload.map((entry, index) => (
+          <div key={index} className="chart-tooltip-row">
+            <span className="chart-tooltip-dot" style={{ backgroundColor: entry.color }} />
+            <span className="chart-tooltip-label">{entry.name}</span>
+            <span className="chart-tooltip-value">{entry.value?.toFixed(1)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function HistoryChart({ data, mode = 'all' }: HistoryChartProps) {
   if (!data || data.length === 0) return (
     <div className="history-chart-empty">
@@ -23,24 +49,6 @@ export default function HistoryChart({ data, mode = 'all' }: HistoryChartProps) 
     time: format(new Date(d.timestamp), 'HH:mm'),
     timeFull: format(new Date(d.timestamp), 'HH:mm:ss')
   }));
-
-  const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string }>; label?: string }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="chart-tooltip">
-          <p className="chart-tooltip-time">{label}</p>
-          {payload.map((entry, index) => (
-            <div key={index} className="chart-tooltip-row">
-              <span className="chart-tooltip-dot" style={{ backgroundColor: entry.color }} />
-              <span className="chart-tooltip-label">{entry.name}</span>
-              <span className="chart-tooltip-value">{entry.value?.toFixed(1)}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
 
   if (mode === 'voltage') {
     return (

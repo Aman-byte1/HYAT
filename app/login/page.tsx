@@ -1,95 +1,114 @@
 'use client';
 
-import { useState } from 'react';
-import { login } from '@/lib/auth';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { login } from '@/lib/auth';
 
 export default function LoginPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('tx001_cfg');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.theme) {
+          document.documentElement.dataset.theme = parsed.theme;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const now = Date.now();
+    let lockUntil = 0;
+    try {
+      lockUntil = Number(localStorage.getItem('tx001_lock') || '0');
+    } catch {
+      lockUntil = 0;
+    }
+
+    if (lockUntil > now) {
+      setError(`Too many attempts. Retry in ${Math.ceil((lockUntil - now) / 1000)} s.`);
+      return;
+    }
+
     setIsLoading(true);
-    setError('');
+    setError('Verifying…');
 
     const formData = new FormData(e.currentTarget);
     const result = await login(formData);
 
     if (result?.error) {
+      try {
+        const fails = Number(localStorage.getItem('tx001_fails') || '0') + 1;
+        localStorage.setItem('tx001_fails', String(fails));
+        if (fails >= 5) {
+          localStorage.setItem('tx001_lock', String(Date.now() + 60000));
+          localStorage.setItem('tx001_fails', '0');
+        }
+      } catch {
+        // ignore storage errors
+      }
       setError(result.error);
       setIsLoading(false);
+    } else {
+      try {
+        localStorage.removeItem('tx001_fails');
+        localStorage.removeItem('tx001_lock');
+      } catch {
+        // ignore
+      }
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 selection:bg-cyan-500/30">
-      {/* Background decoration */}
-      <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-cyan-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
-
-      <div className="w-full max-w-md bg-slate-900/40 backdrop-blur-2xl border border-slate-800 p-8 rounded-[2.5rem] shadow-2xl relative z-10">
-        <div className="text-center mb-10">
-          <div className="inline-flex p-5 rounded-3xl bg-slate-800/50 mb-6 border border-slate-700 shadow-inner">
-            <Image src="/logo.png" alt="HYAT Logo" width={64} height={64} className="object-contain" />
-          </div>
-          <h1 className="text-4xl font-black text-white tracking-tight mb-2">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">HYAT</span> ADMIN
-          </h1>
-          <p className="text-slate-500 text-xs font-mono uppercase tracking-[0.3em]">Secure SCADA Gateway</p>
+    <div id="login">
+      <form id="loginForm" onSubmit={handleSubmit} autoComplete="off">
+        <div className="login-icon">
+          <Image src="/logo.png" alt="HYAT Logo" width={48} height={48} style={{ borderRadius: 10 }} />
+          <span aria-hidden="true">⚡</span>
+        </div>
+        <h1>TX-001 Industrial Monitor</h1>
+        <div className="subtitle">
+          Sign in to access the HYAT feeder protection and power-quality telemetry dashboard.
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-2">
-            <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-2">System Identifier</label>
-            <input
-              name="username"
-              type="text"
-              required
-              className="w-full bg-slate-950/50 border border-slate-800 rounded-2xl px-5 py-4 text-white placeholder:text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 transition-all duration-300"
-              placeholder="HAYT"
-            />
-          </div>
+        <label htmlFor="username">Operator ID / Username</label>
+        <input
+          id="username"
+          name="username"
+          className="tx-input"
+          required
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder="Enter your operator ID"
+        />
 
-          <div className="space-y-2">
-            <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-2">Access Key</label>
-            <input
-              name="password"
-              type="password"
-              required
-              className="w-full bg-slate-950/50 border border-slate-800 rounded-2xl px-5 py-4 text-white placeholder:text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 transition-all duration-300"
-              placeholder="••••••••"
-            />
-          </div>
+        <label htmlFor="password">Access Key / Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          className="tx-input"
+          required
+          autoComplete="new-password"
+          placeholder="Enter your access key"
+        />
 
-          {error && (
-            <div className="bg-red-500/5 border border-red-500/20 text-red-400 text-[11px] py-3 px-4 rounded-xl text-center font-bold animate-shake">
-              {error}
-            </div>
-          )}
+        <button className="btn pri" type="submit" disabled={isLoading}>
+          {isLoading ? 'Verifying…' : '⚡ Sign In'}
+        </button>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="group w-full relative overflow-hidden bg-white text-slate-950 font-black py-4 rounded-2xl transition-all duration-300 active:scale-[0.98] shadow-xl shadow-white/5 uppercase tracking-widest disabled:opacity-50"
-          >
-            <span className="relative z-10 flex items-center justify-center gap-2">
-              {isLoading ? (
-                <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-              ) : (
-                'Initialize Uplink'
-              )}
-            </span>
-          </button>
-        </form>
-
-        <div className="mt-12 pt-6 border-t border-slate-800/50 text-center">
-          <p className="text-slate-600 text-[9px] uppercase tracking-[0.25em] leading-relaxed">
-            Proprietary System • ADDIS ABABA Hub<br/>
-            Unauthorized Access is strictly prohibited
-          </p>
-        </div>
-      </div>
+        <p id="loginErr" role="alert">
+          {error}
+        </p>
+      </form>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export default function OfflineFallback() {
                 </div>
                 <h1 className="text-2xl font-bold text-white mb-2">You are offline</h1>
                 <p className="text-slate-400 mb-8">
-                    It looks like you've lost your internet connection. We couldn't load the requested page.
+                    It looks like you&apos;ve lost your internet connection. We couldn&apos;t load the requested page.
                 </p>
                 <button
                     onClick={() => window.location.reload()}

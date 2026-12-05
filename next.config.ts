@@ -20,4 +20,4 @@ const nextConfig: NextConfig = {
   turbopack: {},
 };
 
-export default withPWA(nextConfig as any);
+export default withPWA(nextConfig as Parameters<typeof withPWA>[0]);

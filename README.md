@@ -1,35 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HYAT · TX-001 Commercial & Industrial Power and Feeder Monitor
 
-## Getting Started
+Commercial & industrial three-phase feeder protection, power-quality, thermal loading, and AI health monitoring platform — running Next.js + Prisma Postgres on Vercel with an optional XGBoost ML inference server on Railway (`ml_server/`), plus standalone Python Flask parity in `server/TX001_production12.py`.
 
-First, run the development server:
+## Architecture
+
+- **Web & Telemetry API (Next.js / Vercel)**:
+  - **Dashboard & Auth**: `app/login/page.tsx`, `components/Dashboard.tsx`, `lib/auth.ts`, `lib/tx001.ts`
+    - 3-phase upstream/downstream feeder lanes (`L1` / `L2` / `L3`) with SVG fuse status & neutral bus monitoring
+    - 13 commercial electrical KPIs (kW, kVA, kVAR, PF, Hz, voltage/current imbalance, phase sequence, availability, fault events, MTTR, CSQ)
+    - Transformer thermal & loading screening with live temperature, voltage, and current/imbalance charts
+    - Voltage sag/swell & feeder fault logs with live duration counters and CSV export
+    - Control Room (Dark), Daylight, and Field (High Contrast) themes + System Configuration modal (`local-tx001` or ThingSpeak channel ID, healthy/fault simulation previews)
+  - **TX-001 Ingestion & Query Endpoints**:
+    - `GET / POST /api/update` (and `/api/data`, `/update`): accepts firmware v6.0 telemetry (`field1..8`, `u1..3`, `d1..3`, `i1..3`, `in`, `temperature_c`, `pf`, `freq`/`hz`, `vthd`, `ithd`, `kwh`, `load_pct`, `seq`, `al`, `status`, `device`, `ts`) with optional `TX_KEY` / `TX_DEVICES_JSON` HMAC-SHA256 signature & replay protection
+    - `GET /api/feeds`: returns local stored feeds (or proxies numeric ThingSpeak channels)
+    - `GET /api/latest`, `GET /api/health`, `GET /api/version`
+    - `GET / POST /api/readings`, `GET /api/predict` (connects to `ML_SERVER_URL` with regression fallback)
+- **ML Server (`ml_server/`)**: XGBoost model deployed on Railway (`nixpacks.toml`, `Procfile`).
+- **Standalone Python Server (`server/TX001_production12.py`)**: Self-contained Flask reference server (`v6.4.0-production`).
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000) and sign in with your configured operator credentials.
