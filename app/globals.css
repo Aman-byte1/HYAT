@@ -319,13 +319,22 @@ h1, h2, h3 {
 }
 
 .login-icon {
-  font-size: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--acc) 55%, transparent));
+  width: 156px;
+  height: 120px;
+  margin: 0 auto 18px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.login-icon img {
+  display: block;
+  max-width: none;
+  transform: translate(-20px, -26px);
+}
+
+.bar-brand img {
+  flex: none;
+  border-radius: 10px;
 }
 
 /* ═══════════════════════════════════════════════════════

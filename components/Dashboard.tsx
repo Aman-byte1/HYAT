@@ -496,7 +496,7 @@ export default function Dashboard() {
       {/* Header Bar */}
       <header className="bar">
         <div className="bar-brand">
-          <Image src="/logo.png" alt="HYAT Logo" width={40} height={40} style={{ borderRadius: 8 }} />
+          <Image src="/icons/icon-192.png" alt="ETHIO-CIRCUIT" width={48} height={48} unoptimized />
           <div>
             <h1>TX-001 · Commercial &amp; Industrial Power Monitor</h1>
             <div className="brand-sub">Three-phase feeder protection · Power quality · Energy telemetry</div>

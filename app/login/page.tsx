@@ -70,8 +70,7 @@ export default function LoginPage() {
     <div id="login">
       <form id="loginForm" onSubmit={handleSubmit} autoComplete="off">
         <div className="login-icon">
-          <Image src="/logo.png" alt="HYAT Logo" width={48} height={48} style={{ borderRadius: 10 }} />
-          <span aria-hidden="true">⚡</span>
+          <Image src="/ethio-circuit.jpg" alt="ETHIO-CIRCUIT" width={192} height={192} unoptimized priority />
         </div>
         <h1>TX-001 Industrial Monitor</h1>
         <div className="subtitle">
