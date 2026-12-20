@@ -409,6 +409,16 @@ export default function Dashboard() {
     persistCfg({ ...cfg, theme: nextTheme });
   };
 
+  const relayUrl = 'http://hyat-relay.geaman73.workers.dev/api/update';
+  const simNotes = [
+    'HYAT TX-001',
+    'SIM module: ' + draftCfg.simModule,
+    'Carrier: ' + draftCfg.simCarrier,
+    'APN: ' + draftCfg.simApn,
+    'Firmware: ' + draftCfg.firmware,
+    'HTTP endpoint: ' + relayUrl,
+  ].join('\n');
+
   const openConfig = () => {
     setDraftCfg({ ...cfg });
     dlgRef.current?.showModal();
@@ -1116,6 +1126,44 @@ export default function Dashboard() {
       <dialog ref={dlgRef}>
         <form onSubmit={saveConfig}>
           <h2>⚙ System Configuration</h2>
+          <fieldset className="sim-settings">
+            <legend>SIM module &amp; GPRS</legend>
+            <div className="fg">
+              <label>
+                SIM module model
+                <input className="tx-input" placeholder="e.g. SIM800L" maxLength={64}
+                  value={draftCfg.simModule}
+                  onChange={(e) => setDraftCfg({ ...draftCfg, simModule: e.target.value })} />
+              </label>
+              <label>
+                Mobile carrier
+                <input className="tx-input" placeholder="Network operator" maxLength={64}
+                  value={draftCfg.simCarrier}
+                  onChange={(e) => setDraftCfg({ ...draftCfg, simCarrier: e.target.value })} />
+              </label>
+              <label>
+                Access point name (APN)
+                <input className="tx-input" placeholder="Carrier-provided APN" maxLength={100}
+                  autoCapitalize="none" spellCheck={false} value={draftCfg.simApn}
+                  onChange={(e) => setDraftCfg({ ...draftCfg, simApn: e.target.value })} />
+              </label>
+              <label>
+                Firmware version
+                <input className="tx-input" maxLength={48} value={draftCfg.firmware}
+                  onChange={(e) => setDraftCfg({ ...draftCfg, firmware: e.target.value })} />
+              </label>
+            </div>
+            <label className="sim-endpoint">
+              HTTP relay address
+              <input className="tx-input" readOnly value={relayUrl} onFocus={(e) => e.target.select()} />
+            </label>
+            <p>Save &amp; Apply keeps these details in this browser only. Configure the modem separately.
+              Never enter passwords, PINs or keys here.</p>
+            <a className="btn" download="HYAT-SIM-setup.txt"
+              href={'data:text/plain;charset=utf-8,' + encodeURIComponent(simNotes)}>
+              Download SIM setup notes
+            </a>
+          </fieldset>
           <div className="fg">
             <label>
               Telemetry Channel ID

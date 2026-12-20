@@ -1,6 +1,10 @@
 export type ThemeMode = 'dark' | 'light' | 'field';
 
 export interface TxConfig {
+  simModule: string;
+  simCarrier: string;
+  simApn: string;
+  firmware: string;
   ch: string;
   key: string;
   n: number;
@@ -14,6 +18,10 @@ export interface TxConfig {
 }
 
 export const DEFAULT_TX_CONFIG: TxConfig = {
+  simModule: '',
+  simCarrier: '',
+  simApn: '',
+  firmware: '5.9-field',
   ch: 'local-tx001',
   key: '',
   n: 300,

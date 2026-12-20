@@ -879,6 +879,32 @@ dialog h2 {
   margin: 0 0 16px;
 }
 
+.sim-settings {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 20px;
+}
+
+.sim-settings legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.sim-settings p, .sim-endpoint {
+  display: block;
+  margin: 12px 0;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sim-endpoint input {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
 .fg {
   display: grid;
   grid-template-columns: 1fr 1fr;
