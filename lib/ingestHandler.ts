@@ -66,7 +66,7 @@ export async function handleTelemetryIngest(request: Request, legacyReply: boole
   if (tooLarge) {
     return failText(413, 'ERR payload too large');
   }
-  if (!payload || typeof payload !== 'object') {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length === 0) {
     return failText(400, 'ERR bad data');
   }
 
@@ -169,6 +169,7 @@ export async function handleTelemetryIngest(request: Request, legacyReply: boole
 
   const entry: Omit<TelemetryEntry, 'entry_id'> = {
     created_at: created,
+    received_at: new Date().toISOString(),
     field1: f1,
     field2: f2,
     field3: f3,

@@ -18,6 +18,8 @@ import { logout } from '@/lib/auth';
 import {
   calcPointPower,
   DEFAULT_TX_CONFIG,
+  voltageLabel,
+  type StatusLevel,
   FeederState,
   fmtDateTime,
   fmtDuration,
@@ -225,6 +227,8 @@ export default function Dashboard() {
   const analysis = useMemo(() => ingestAndAnalyse(rawFeeds, cfg), [rawFeeds, cfg]);
   const points = analysis.points;
   const latest = points.length > 0 ? points[points.length - 1] : null;
+  const lastUpload = rawFeeds[rawFeeds.length - 1];
+  const receivedAt = lastUpload?.received_at ? Date.parse(lastUpload.received_at) : NaN;
   const events = analysis.events;
   const sagEvents = analysis.sagEvents;
   const openEvents = useMemo(() => events.filter((e) => !e.end), [events]);
@@ -237,12 +241,13 @@ export default function Dashboard() {
   const linkStatus = useMemo((): ['ok' | 'warn' | 'bad' | 'off', string] => {
     if (points.length === 0) return ['off', 'No telemetry'];
     if (demoMode) return ['off', 'Simulation / Demo'];
-    const age = nowMs - points[points.length - 1].t;
-    const med = medianIntervalMs(points);
+    const age = nowMs - (Number.isFinite(receivedAt) ? receivedAt : points[points.length - 1].t);
+    if (age < -60000) return ['warn', 'Check device clock'];
+    const med = Math.min(60000, medianIntervalMs(points));
     if (age <= 2 * med + 15000) return ['ok', `Online • ${fmtDuration(age / 1000)} ago`];
     if (age <= 5 * med + 30000) return ['warn', `Delayed • ${fmtDuration(age / 1000)} ago`];
     return ['bad', `Link Lost • ${fmtDuration(age / 1000)} ago`];
-  }, [points, demoMode, nowMs]);
+  }, [points, demoMode, nowMs, receivedAt]);
 
   const heroMeta = useMemo(() => {
     if (!latest) {
@@ -253,6 +258,12 @@ export default function Dashboard() {
           ? 'Waiting for feeder telemetry or open Configuration to launch a simulation preview.'
           : 'Open Configuration to set a channel ID or launch a simulation preview.',
       };
+    }
+    if (latest.u.every(Number.isNaN) && latest.d.some(Number.isFinite)) {
+      const levels = latest.d.map(d => voltageLabel(d, cfg)[0]);
+      const top: StatusLevel = levels.includes('bad') ? 'bad' : levels.every(l => l === 'ok') ? 'ok' : 'warn';
+      return { top, title: 'Downstream voltage only',
+        sub: 'Upstream voltage is unavailable. Fuse condition and voltage drop cannot be determined.' };
     }
     const levels = latest.s.map((st) => STATE_META[st][0]);
     const top = levels.includes('bad')
@@ -269,6 +280,8 @@ export default function Dashboard() {
     const title =
       hits.length > 0
         ? hits.map((x) => `F${x.idx + 1}: ${STATE_META[x.st][1]}`).join(' • ')
+        : levels.includes('off')
+          ? 'Incomplete feeder measurements'
         : top === 'ok'
           ? 'All three feeders nominal'
           : 'Feeder voltage telemetry unavailable';
@@ -276,9 +289,10 @@ export default function Dashboard() {
     const since = openEvents.length > 0 ? Math.min(...openEvents.map((e) => e.start)) : 0;
     const sub = since
       ? `Active since ${fmtTime(since)} (${fmtDuration((nowMs - since) / 1000)} elapsed)`
+      : levels.includes('off') ? 'Only phases with both voltages can be assessed.'
       : 'Downstream voltage tracks upstream bus across all phases.';
-    return { top, title, sub };
-  }, [latest, cfg.ch, openEvents, nowMs]);
+    return { top: top === 'ok' && levels.includes('off') ? 'warn' : top, title, sub };
+  }, [latest, cfg, openEvents, nowMs]);
 
   // Thermal & loading screening
   const thermalInfo = useMemo(() => {
@@ -486,17 +500,14 @@ export default function Dashboard() {
       : pwr && !Number.isNaN(pwr.kva)
         ? (pwr.kva / rated) * 100
         : Number.NaN;
-  const hzVal = latest && !Number.isNaN(latest.hz) ? latest.hz : 50.0;
   const vImb = latest ? vImbPct(latest.d.some((x) => !Number.isNaN(x) && x > cfg.dead) ? latest.d : latest.u, cfg.dead) : Number.NaN;
-  const seqLabel = latest
-    ? latest.seq || (latest.d.every((x) => !Number.isNaN(x) && x > cfg.dead) ? 'L1-L2-L3 (ABC)' : '--')
-    : '--';
+  const seqLabel = latest?.seq || '--';
   const clearedEvents = events.filter((e) => e.end);
   const mttrSec = clearedEvents.length
     ? clearedEvents.reduce((acc, e) => acc + ((e.end ?? e.start) - e.start), 0) / clearedEvents.length / 1000
     : Number.NaN;
   const cImb = latest ? imbPct(latest.c) : Number.NaN;
-  const csqOk = latest && !Number.isNaN(latest.csq) && latest.csq <= 31;
+  const csqOk = latest && latest.csq >= 0 && latest.csq <= 31;
   const csqText = csqOk
     ? `${-113 + 2 * latest.csq} dBm (${latest.csq < 10 ? 'poor' : latest.csq < 15 ? 'marginal' : latest.csq < 20 ? 'fair' : 'strong'})`
     : '0 to 31 RSSI index';
@@ -562,6 +573,12 @@ export default function Dashboard() {
           <div>
             <h2>{heroMeta.title}</h2>
             <p className="mut">{heroMeta.sub}</p>
+            {latest && !demoMode && (
+              <p className="mut">
+                Reading {fmtDateTime(latest.t)}
+                {Number.isFinite(receivedAt) && ` · Last upload #${lastUpload.entry_id} received ${fmtDateTime(receivedAt)}`}
+              </p>
+            )}
           </div>
         </div>
 
@@ -570,9 +587,9 @@ export default function Dashboard() {
             <div>
               {[0, 1, 2].map((p) => {
                 const st = latest.s[p];
-                const [k, label] = STATE_META[st];
                 const u = latest.u[p];
                 const d = latest.d[p];
+                const [k, label] = Number.isNaN(u) ? voltageLabel(d, cfg) : STATE_META[st];
                 const cur = latest.c[p];
                 const isDead = (x: number) => Number.isNaN(x) || x <= cfg.dead;
                 const overload = (latest.al & (1 << p)) !== 0;
@@ -590,7 +607,7 @@ export default function Dashboard() {
                     </div>
                     <div className="link">
                       <i className={`w ${isDead(u) ? 'dead' : ''}`} />
-                      <FuseSvg state={st} />
+                      {st === 'NO DATA' ? <span title="Fuse condition unknown">?</span> : <FuseSvg state={st} />}
                       <i className={`w ${isDead(d) ? 'dead' : ''}`} />
                     </div>
                     <div className="node">
@@ -664,8 +681,8 @@ export default function Dashboard() {
         </div>
         <div className="k">
           <div className="mut">System Frequency</div>
-          <b className="num big">{latest ? `${hzVal.toFixed(2)} Hz` : '--'}</b>
-          <div className="sub">{latest && !Number.isNaN(latest.hz) ? 'Measured frequency' : 'Nominal 50 Hz baseline'}</div>
+          <b className="num big">{latest && Number.isFinite(latest.hz) ? `${latest.hz.toFixed(2)} Hz` : '--'}</b>
+          <div className="sub">Measured frequency</div>
         </div>
         <div className="k">
           <div className="mut">Voltage Imbalance</div>

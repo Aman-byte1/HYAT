@@ -4,7 +4,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { prisma } from '@/lib/prisma';
 
-export const APP_VERSION = '6.4.0-production';
+export const APP_VERSION = '6.4.1-production';
 
 const MAX_FEEDS = Number(process.env.TX_MAX_FEEDS || '20000');
 const DEFAULT_ID = process.env.TX_DEVICE_ID || 'TX-001';
@@ -14,6 +14,7 @@ const DEVICES_FILE = process.env.TX_DEVICES || path.join(process.cwd(), 'devices
 
 export interface TelemetryEntry {
   entry_id: number;
+  received_at?: string;
   created_at: string;
   field1: string | null;
   field2: string | null;

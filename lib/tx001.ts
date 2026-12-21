@@ -66,6 +66,7 @@ export const FAULT_STATES = new Set<FeederState>([
 ]);
 
 export interface RawFeed {
+  received_at?: string;
   entry_id?: number;
   created_at: string;
   field1?: string | number | null;
@@ -192,6 +193,15 @@ export function classifyFeeder(u: number, d: number, cfg: TxConfig): FeederState
   if (u > cfg.over || d > cfg.over) return 'OVERVOLTAGE';
   if (u < cfg.min) return 'UNDERVOLTAGE';
   return 'HEALTHY';
+}
+
+// A single voltage can be compared with limits but cannot establish fuse condition.
+export function voltageLabel(d: number, cfg: TxConfig): [StatusLevel, string] {
+  if (!Number.isFinite(d)) return ['off', 'No reading'];
+  if (d <= cfg.dead) return ['bad', 'Below dead-bus threshold'];
+  if (d < cfg.min) return ['warn', 'Low voltage'];
+  if (d > cfg.over) return ['bad', 'High voltage'];
+  return ['ok', 'Voltage in range'];
 }
 
 function parseI(s?: string) {
